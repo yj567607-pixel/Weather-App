@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuickWeather App</title>
+    <style>
+        /* CSS Styling */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #00b4db, #0083b0);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            text-align: center;
+            width: 350px;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        input {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            flex-grow: 1;
+            outline: none;
+        }
+
+        button {
+            padding: 10px 15px;
+            background: #0083b0;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #005f7a;
+        }
+
+        .weather-info {
+            display: none; /* Hidden until data is fetched */
+        }
+
+        .temp {
+            font-size: 3rem;
+            font-weight: bold;
+            margin: 10px 0;
+            color: #333;
+        }
+
+        .location {
+            font-size: 1.2rem;
+            color: #666;
+        }
+
+        .details {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+        }
+
+        .error {
+            color: red;
+            display: none;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>Weather Search</h2>
+        <div class="search-box">
+            <input type="text" id="cityInput" placeholder="Enter city name...">
+            <button onclick="getWeather()">Search</button>
+        </div>
+
+        <p id="errorMessage" class="error">City not found. Try again!</p>
+
+        <div id="weatherDisplay" class="weather-info">
+            <div class="location" id="cityName">City Name</div>
+            <div class="temp" id="tempValue">--°C</div>
+            <div class="details">
+                <div>
+                    <p>Wind</p>
+                    <strong id="windSpeed">-- km/h</strong>
+                </div>
+                <div>
+                    <p>Humidity</p>
+                    <strong id="humidity">-- %</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // JavaScript Logic
+        async function getWeather() {
+            const city = document.getElementById('cityInput').value;
+            const weatherDisplay = document.getElementById('weatherDisplay');
+            const errorMsg = document.getElementById('errorMessage');
+
+            if (!city) return;
+
+            try {
+                // Step 1: Get Latitude and Longitude for the city name
+                const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${city}&count=1&language=en&format=json`;
+                const geoRes = await fetch(geoUrl);
+                const geoData = await geoRes.json();
+
+                if (!geoData.results) {
+                    throw new Error("City not found");
+                }
+
+                const { latitude, longitude, name, country } = geoData.results[0];
+
+                // Step 2: Fetch weather using coordinates
+                const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m`;
+                const weatherRes = await fetch(weatherUrl);
+                const weatherData = await weatherRes.json();
+
+                // Step 3: Update the UI
+                document.getElementById('cityName').innerText = `${name}, ${country}`;
+                document.getElementById('tempValue').innerText = `${Math.round(weatherData.current.temperature_2m)}°C`;
+                document.getElementById('windSpeed').innerText = `${weatherData.current.wind_speed_10m} km/h`;
+                document.getElementById('humidity').innerText = `${weatherData.current.relative_humidity_2m}%`;
+
+                weatherDisplay.style.display = 'block';
+                errorMsg.style.display = 'none';
+
+            } catch (error) {
+                weatherDisplay.style.display = 'none';
+                errorMsg.style.display = 'block';
+            }
+        }
+
+        // Allow pressing "Enter" to search
+        document.getElementById('cityInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                getWeather();
+            }
+        });
+    </script>
+</body>
+</html>
